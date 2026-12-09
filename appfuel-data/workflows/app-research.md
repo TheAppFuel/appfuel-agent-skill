@@ -5,8 +5,12 @@ Use this workflow for app discovery, competitor discovery, revenue-banded market
 ## Tool Choice
 
 - Use `search_apps` for app discovery by name, category, audience, job-to-be-done, competitor set, product concept, or app description.
-- Use `app_product_query` when the user describes what kind of app they want, such as `photo and video editing apps` or `fasting tracker for women`.
-- Use `app_detail` after an app is selected, or when the user asks for revenue, app intelligence, similar apps, or gallery entry points.
+- Use `app_product_query` when the user describes what kind of app they want, such as `photo and video editing apps` or `fasting tracker for women`; use `query` for an app name.
+- `search_apps` has two modes. A plain search (only `query` / `app_product_query`, optionally `ad_presence` / `organic_presence`) matches every app App Fuel knows. Any other filter, a sort other than `relevance`, or no query at all reads the App Radar catalog: iOS App Store apps, games excluded, with `revenue_30d`, `revenue_trend`, `top_market`, `chart_rank`, `running_ads` and `pagination.total` in each result.
+- Catalog filters: `category`, `min_app_revenue` / `max_app_revenue`, `app_release_start` / `app_release_end`, `min_ads_30d` / `max_ads_30d`, `min_organic_views_30d` / `max_organic_views_30d`, `revenue_trend` (up, flat, down), `top_market`, `breakouts_only`. Sorts: `relevance`, `revenue`, `ads_30d`, `organic_views_30d`, `newest`, `trending`.
+- `ad_presence=running_ads` keeps apps advertising right now; `organic_presence=has_reels` apps with organic videos.
+- Use `app_ranking_history` for chart momentum ("how did it climb", "when did it enter the top 50"): daily ranks per chart with latest, best and worst rank and the 7/30/90-day change.
+- Use `app_detail` after an app is selected, or when the user asks for revenue, app intelligence, similar apps, or gallery entry points. `revenue_series` holds complete months; `current_revenue` has the running month, the last 30 and 7 days.
 - Set `include_rankings=true` only when the user asks for rankings. Keep `rankings_limit` modest unless the user asks for a larger ranking sample.
 - Use `describe_apps_schema` when unsure about current fields, filters, or limits.
 
@@ -14,7 +18,7 @@ Use this workflow for app discovery, competitor discovery, revenue-banded market
 
 For requests such as "apps doing 20k a month and running ads":
 
-- Use `min_app_revenue` and `max_app_revenue` where the specific surface supports them.
+- Use `min_app_revenue` and `max_app_revenue`. In `search_apps` they mean estimated revenue over the last 30 days; in `search_ads`, `search_reels` and `search_creators` they mean the app's latest complete month.
 - For "around 20k", start with `min_app_revenue=15000` and `max_app_revenue=30000`.
 - For "20k+", use `min_app_revenue=20000`.
 - For smaller-app research, add an upper bound so results do not drift toward category leaders.

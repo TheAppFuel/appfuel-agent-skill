@@ -1,4 +1,6 @@
-# App Fuel Agent Endpoints
+# App Fuel Agent Endpoints (REST)
+
+Use this file only when the MCP tools are unavailable. The REST search endpoints nest filters in a `filters` object and take `group_by` as `"app"` or `""`; the MCP tools do not: there every filter is its own argument and grouping is `group_by_app` (see `workflows/creative-research.md`).
 
 Production API base:
 
@@ -48,6 +50,7 @@ Protected endpoints:
 - `POST /agent/collections/create`: create or reuse a saved collection.
 - `POST /agent/collections/update`: make a saved collection public or private.
 - `POST /agent/collections/save-item`: save an app, paid ad, or organic reel.
+- `POST /agent/collections/save-filter`: save a named set of search filters (`surface`: apps, ads or reels).
 
 App search request:
 
@@ -82,7 +85,7 @@ Review notes:
 - Stored matching reviews remain available during provider failures; without matching stored data, errors are sanitized and retryable.
 - Requests over 500 per country return HTTP 400 with `error.code="app_reviews_limit_exceeded"`, plus `requested` and `limit`.
 
-Agent REST and MCP tool errors use `{"error": {...}, "detail": {...}}`. Branch on `error.code`; use `error.invalid_fields[]` to repair request fields before retrying. Common codes are `invalid_request`, `app_reviews_limit_exceeded`, `app_reviews_country_limit_exceeded`, `not_found`, `app_not_found`, `ad_not_found`, `app_reviews_rate_limited`, `app_reviews_configuration_error`, `app_reviews_unavailable`, and `monthly_request_limit_exceeded`.
+Agent REST and MCP tool errors use `{"error": {...}, "detail": {...}}`. Branch on `error.code`; use `error.invalid_fields[]` (`field`, `reason`, `value`, `hint`, `allowed`, `did_you_mean`) to repair request fields before retrying. A label, category or sort outside its list is refused with the allowed values, never ignored. Common codes are `invalid_request`, `app_reviews_limit_exceeded`, `app_reviews_country_limit_exceeded`, `not_found`, `app_not_found`, `ad_not_found`, `app_reviews_rate_limited`, `app_reviews_configuration_error`, `app_reviews_unavailable`, and `monthly_request_limit_exceeded`.
 
 MCP tools return the same `error`/`detail` object for validation and not-found failures. The `app_store_reviews` tool also returns this object when review fetching is temporarily unavailable.
 
@@ -142,7 +145,7 @@ Paid ad detail request:
 
 ```json
 {
-  "creative_key": "ad_09dad398629428b7d984",
+  "ad_id": "ad_09dad398629428b7d984",
   "include_analysis": true
 }
 ```
@@ -151,7 +154,7 @@ Similar ads request:
 
 ```json
 {
-  "creative_key": "ad_09dad398629428b7d984",
+  "ad_id": "ad_09dad398629428b7d984",
   "limit": 12,
   "strategy": "hybrid",
   "exclude_same_app": true
@@ -249,7 +252,8 @@ Query rule:
 - For one or more specific apps, use `include_app_ids` with App Fuel app ids from `search_apps` or `app_detail`. For paid ads, use `exclude_app_ids` to remove known apps from a market scan.
 - For paid-ad launch recency, use `recency`: `last_7_days`, `last_14_days`, `last_30_days`, `last_90_days`, or `older_than_90_days`. It uses the creative family's earliest Meta start, not the last scrape time.
 - Agent and MCP ad results expose only `recency.bucket` and `recency.label`, not the exact start date or numeric age.
-- For one specific paid ad, use `ad_detail` with `public_id` (`ad_...`) from search results when available; pass it as `creative_key`. Use `similar_ads` with that same id when the user wants more creatives like it.
+- For one specific paid ad, use `ad_detail` with `public_id` (`ad_...`) from search results when available; pass it as `ad_id` (`creative_key` is the older name and still works). Use `similar_ads` with that same id when the user wants more creatives like it.
+- Ads `sort`: `relevance`, `recent`, `oldest`, `longest_running`, `revenue`, `radar`.
 
 Common ads filters include `category`, `active_status`, `recency`, `include_app_ids`, `app_product_query`, `app_semantic_limit`, `exclude_app_ids`, `media_type`, `people_gender`, `people_role`, `people_age_range`, `creative_format`, `production_quality`, `language`, `cut_speed`, `pain_intensity`, `hook_type`, `min_run_days`, `max_run_days`, `min_video_duration_seconds`, `max_video_duration_seconds`, `web_funnel`, `min_app_revenue`, `max_app_revenue`, `app_release_start`, `app_release_end`, `min_radar_average`, `radar_mins`, and `sort`.
 
@@ -258,7 +262,7 @@ Common reels filters include `category`, `account_type`, `platform`, `creator_co
 Pagination:
 
 - Flat search pages return up to 50 paid creatives or organic reels. Grouped app pages return up to 20 apps, with up to 24 ads or reels per app.
-- Use `pagination.next_request` when present. For grouped app results this fetches more apps through `app_offset`. To inspect more than 24 ads or reels from one selected app, make a follow-up flat request with `include_app_ids` for that app, `group_by=""`, and `offset` pagination.
+- Use `pagination.next_request` when present (REST: the request body of the next page; MCP: the arguments of the next call). For grouped app results this fetches more apps through `app_offset`. To inspect more than 24 ads or reels from one selected app, make a follow-up flat request with `include_app_ids` for that app, `group_by=""`, and `offset` pagination.
 - For grouped app results, the next page normally uses `app_offset`.
 - For flat creative results and app search, the next page normally uses `offset`.
 

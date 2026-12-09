@@ -14,15 +14,16 @@ Top-level search response fields:
 - `kpis`
 - `results`
 - `facets.apps`
-- `pagination`: includes page metadata and usually `next_request` when more results are available.
+- `pagination`: includes page metadata and `next_request` when more results are available. On MCP it is the arguments of the next call of the same tool; send it back unchanged.
+- `stats`: totals over every match (not only this page) when `include_stats=true`.
 
 Paid ad result fields:
 
 - `public_id`: opaque public paid-ad id for URLs and save-item, for example `ad_09dad398629428b7d984`.
 - `ad_id`: representative paid ad id.
-- `creative_key`: returned paid-ad identifier for detail and similar-ad follow-up when public_id is not available.
+- `creative_key`: another paid-ad identifier; `ad_detail` and `similar_ads` take it as `ad_id` when no public_id is available.
 - `app.id`, `app.name`, `app.category`, `app.icon_url`, `app.latest_revenue`
-- `ad.is_active`, `ad.media_type`, `ad.first_seen_at`, `ad.last_seen_at`, `ad.flight_days`, `ad.variants_count`
+- `ad.is_active`, `ad.media_type`, `ad.recency` (`bucket`, `label`; the exact start date is not exposed), `ad.last_seen_at`, `ad.flight_days`, `ad.variants_count`
 - `creative.title`, `creative.body_text`, `creative.description`, `creative.hook_text`, `creative.hook_type`, `creative.cta_text`, `creative.thumbnail_url`, `creative.media_url`
 - `overview.hook_text`, `overview.hook_type`, `overview.hook_source`, `overview.main_claim`, `overview.value_proposition`, `overview.pain_points`, `overview.target_personas`, `overview.cta_phrases`, `overview.offer`, `overview.strategy_summary`, `overview.angles`, `overview.ad_description`, `overview.ad_structure`
 - `evidence.people.roles`, `evidence.people.genders`, `evidence.people.age_ranges`, `evidence.people.main_people`, `evidence.people.label_note`
@@ -103,10 +104,13 @@ Use low-star review text for pain clusters and high-star text for desired outcom
 Agent REST and MCP error fields:
 
 - Errors return both `error` and `detail`; they contain the same object for compatibility.
-- `error.code`: machine-readable code such as `invalid_request`, `app_reviews_limit_exceeded`, `app_reviews_country_limit_exceeded`, `not_found`, `app_not_found`, `ad_not_found`, `app_reviews_rate_limited`, `app_reviews_configuration_error`, `app_reviews_unavailable`, or `monthly_request_limit_exceeded`.
+- `error.code`: machine-readable code such as `invalid_arguments` (MCP: unknown argument name, wrong type, out of range, wrong choice, missing argument), `unknown_tool`, `invalid_request`, `app_reviews_limit_exceeded`, `app_reviews_country_limit_exceeded`, `not_found`, `app_not_found`, `ad_not_found`, `app_reviews_rate_limited`, `app_reviews_configuration_error`, `app_reviews_unavailable`, or `monthly_request_limit_exceeded`.
 - `error.message`: human-readable explanation.
 - `error.status`: HTTP status code.
-- `error.invalid_fields[]`: repair hints for validation errors. Items can include `field`, alternative `fields`, `reason`, `hint`, and rejected `value`.
+- `error.invalid_fields[]`: one item per argument to fix. `field`, `reason` (`unknown_argument`, `invalid_value`, `required`, `not_found`), the rejected `value`, a `hint`, `allowed` (every accepted value of a fixed list), `did_you_mean` (the nearest accepted value or argument name), `accepts` (the argument's description), alternative `fields`.
+- `error.valid_arguments`: the tool's argument names, when an unknown argument was sent.
+- `error.guidance`: what to do next. `error.retryable`: true only for temporary failures (rate limits, outages); otherwise fix the arguments first.
+- Nothing is dropped silently: unknown argument names, label values outside their list, unknown categories and ids that match nothing all return an error.
 - Limit errors can include `requested` and `limit`; monthly usage errors include `used`, `limit`, and `resetAt`.
 
 Saved research fields:
