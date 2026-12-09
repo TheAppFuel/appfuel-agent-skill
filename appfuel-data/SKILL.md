@@ -1,7 +1,7 @@
 ---
 name: appfuel-data
 metadata:
-  version: 2026-12-09.agent-guide.24
+  version: 2026-12-09.agent-guide.25
 description: Use App Fuel enriched app, App Store review, paid ad, organic video (the apps' own Instagram Reels and creators' TikTok/Instagram videos), and saved collection intelligence through the App Fuel MCP tools. Trigger when a user asks for app market research, app discovery, competitor lists, app revenue or chart rank history, review pain points, paid ad examples, organic or creator (UGC) video examples, creator rankings, creative patterns, hook research, revenue-filtered app research, or saved App Fuel research collections.
 ---
 
@@ -24,6 +24,10 @@ This skill uses progressive disclosure. Read the focused file that matches the r
 | Need returned field names or error payloads | `references/response-fields.md` |
 
 Prefer live schema tools when MCP is connected: `describe_agent_schema`, `describe_ads_schema`, `describe_reels_schema`, `describe_apps_schema`, `describe_app_reviews_schema`, and `describe_collections_schema`. Call `get_agent_instructions` when the installed skill may be stale or tool behavior disagrees with local docs. If the hosted guide disagrees with this file, follow the hosted guide.
+
+## Keep This Skill Current
+
+Once per session, when MCP is connected, call `get_appfuel_skill` with `installed_version` set to the `metadata.version` at the top of this file. `status: current` means nothing to do. `status: update_available` means this copy is older than the server: tell the user in one line, then update from the GitHub repository it returns: run the returned `install_command`, or fetch every link in `files` and write it over this folder (same relative paths). Until it is updated, follow the hosted guide where the two disagree.
 
 ## Tools
 

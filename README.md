@@ -133,6 +133,18 @@ mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
 cp -R appfuel-data "${CODEX_HOME:-$HOME/.codex}/skills/appfuel-data"
 ```
 
+## Get The Skill Through The MCP
+
+The connected MCP server points agents to this repository, so an agent can install or update the skill without being given the link:
+
+- Tool `get_appfuel_skill`: returns this repository, the install command and the link of every skill file. Pass `installed_version` (the `metadata.version` in `SKILL.md`) to learn whether the copy is current.
+
+With the MCP connected, ask the agent:
+
+```text
+Call get_appfuel_skill and install the App Fuel skill from the GitHub repository it returns.
+```
+
 ## Agent Handoff
 
 Paste this into an agent after the MCP connector is configured:
