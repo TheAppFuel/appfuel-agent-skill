@@ -1,34 +1,35 @@
-# Saved Research Workflow
+# Saved Research
 
-Use this workflow when the user wants to save, organize, share, or revisit App Fuel findings.
+Saving, organising and sharing findings. These tools need App Fuel Pro.
 
 ## Collections
 
-Use collections for saved lists of apps, paid ads, and organic reels.
+`save_item` is usually the only call needed: `collection_name` creates the collection or reuses the one with that name. Use `list_collections` to see what exists, and `create_collection` only for an empty collection.
 
-- Use `list_collections` before saving when the user refers to an existing collection.
-- Use `create_collection` when the user names a new collection.
-- Use `update_collection` only when the user asks to publish, share, unshare, or make a collection private.
-- Use `save_item` for apps, ads, and reels.
-- Use app `id` for apps.
-- Use paid ad `public_id` (`ad_...`) as `item_key` when present.
-- Use organic video `public_id` (`reel_...`, or `ugc-<n>` for a creator video) as `item_key` when present.
-- Let App Fuel hydrate saved item title, media, links, metadata, and source payload from `item_type` plus `item_key`; do not provide override fields for normal saved items.
+`save_item` takes `item_type`, `item_key` and `collection_name` (or `collection_id`), plus optional `notes` and `tags`:
 
-Collections are private by default. Set `is_public=true` only when the user asks for a public/shareable collection or direct link. Return `collection.url` when a public URL is present.
+| Item | `item_key` |
+|------|-----------|
+| App | the app `id` |
+| Paid ad | `public_id` (`ad_...`) |
+| Organic video | `public_id` (`reel_...`, or `ugc-<n>` for a creator video) |
 
-## Saved Filters
+App Fuel fills in the title, media and links from the key.
 
-Use `save_filter` when a research request is broad, repeatable, or too large to save item by item. `surface` says which search the filters belong to: `apps` (`search_apps`), `ads` (`search_ads`) or `reels` (`search_reels`); `filters` is an object with that search's arguments, for example `{"category": "HEALTH_AND_FITNESS", "active_status": "active"}`.
+Collections are private by default. Make one public (`collection_is_public=true` when saving, or `update_collection`) only when the user asks to share it. A public collection returns `collection.url`: show it.
 
-Saved research tools need App Fuel Pro.
+## Saved filters
 
-Good saved filter cases:
+`save_filter` keeps a search instead of single items, for a request that is broad or repeated ("keep this search for active fitness ads around 20k revenue"). `surface` is `apps`, `ads` or `reels`, and `filters` is an object holding that search's arguments:
 
-- "keep this search for active fitness ads around 20k revenue"
-- "save this reel market scan"
-- "make a reusable research view for these filters"
+```json
+{
+  "surface": "ads",
+  "name": "Active fitness ads, 15-30k",
+  "filters": {"category": "HEALTH_AND_FITNESS", "active_status": "active", "min_app_revenue": 15000, "max_app_revenue": 30000}
+}
+```
 
-## Output
+## Writing the answer
 
-Confirm what was saved, include collection links when present, and state whether the result is private or public. If a limit blocks saving, say the item was not saved and suggest removing older items or using a saved filter.
+Say what was saved and where, whether it is private or public, and give the link when there is one. A user can keep up to 20,000 saved items across collections; if the limit blocks a save, say the item was not saved and suggest a saved filter.

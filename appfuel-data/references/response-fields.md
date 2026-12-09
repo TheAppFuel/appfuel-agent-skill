@@ -1,126 +1,99 @@
-# App Fuel Response Fields
+# Response Fields
 
-The API returns compact agent-facing objects, not raw database rows. Read `/agent/schema`, `/agent/schema/ads`, `/agent/schema/reels`, `/agent/schema/apps`, `/agent/schema/app-reviews`, `/agent/schema/collections`, or `/agent/openapi.json` for the latest contract.
+Where to find things in a response, and what the less obvious fields mean. Responses are compact objects made for agents, not database rows; a missing value can be `null`, an empty array or absent. The `describe_*_schema` tools return the full current shape.
 
-Top-level search response fields:
+## Contents
 
-- `schema_version`
-- `generated_at`
-- `summary`
-- `view_url`: shareable App Fuel gallery URL when `return_view=true`; otherwise `null`.
-- `query.queries`: normalized creative-content alternatives when `query` was sent as an array. These should be semantically distinct alternatives, not tiny spelling or punctuation variants.
-- `query.normalized_filters`
-- `query.search_mode`
-- `kpis`
-- `results`
-- `facets.apps`
-- `pagination`: includes page metadata and `next_request` when more results are available. On MCP it is the arguments of the next call of the same tool; send it back unchanged.
-- `stats`: totals over every match (not only this page) when `include_stats=true`.
+- Every search response
+- Paid ad
+- Organic video
+- App
+- App Store reviews
+- Saved research
+- Errors
 
-Paid ad result fields:
+## Every search response
 
-- `public_id`: opaque public paid-ad id for URLs and save-item, for example `ad_09dad398629428b7d984`.
-- `ad_id`: representative paid ad id.
-- `creative_key`: another paid-ad identifier; `ad_detail` and `similar_ads` take it as `ad_id` when no public_id is available.
-- `app.id`, `app.name`, `app.category`, `app.icon_url`, `app.latest_revenue`
-- `ad.is_active`, `ad.media_type`, `ad.recency` (`bucket`, `label`; the exact start date is not exposed), `ad.last_seen_at`, `ad.flight_days`, `ad.variants_count`
-- `creative.title`, `creative.body_text`, `creative.description`, `creative.hook_text`, `creative.hook_type`, `creative.cta_text`, `creative.thumbnail_url`, `creative.media_url`
-- `overview.hook_text`, `overview.hook_type`, `overview.hook_source`, `overview.main_claim`, `overview.value_proposition`, `overview.pain_points`, `overview.target_personas`, `overview.cta_phrases`, `overview.offer`, `overview.strategy_summary`, `overview.angles`, `overview.ad_description`, `overview.ad_structure`
-- `evidence.people.roles`, `evidence.people.genders`, `evidence.people.age_ranges`, `evidence.people.main_people`, `evidence.people.label_note`
-- `evidence.creative_ai.hook_text`, `evidence.creative_ai.hook_type`, `evidence.creative_ai.hook_source`, `evidence.creative_ai.written_hook`, `evidence.creative_ai.spoken_hook`, `evidence.creative_ai.creative_formats`, `evidence.creative_ai.production_quality`, `evidence.creative_ai.cut_speed`, `evidence.creative_ai.pain_intensity`, `evidence.creative_ai.radar_average`, `evidence.creative_ai.ad_structure`, `evidence.creative_ai.scene_count`
-- `evidence.text.main_claim`, `evidence.text.value_proposition`, `evidence.text.pain_points`, `evidence.text.target_personas`, `evidence.text.cta_phrases`, `evidence.text.proof_or_credibility_signals`, `evidence.text.strategy_summary`, `evidence.text.angles`, `evidence.text.awareness_stage`, `evidence.text.offer_or_incentive`, `evidence.text.offer`, `evidence.text.pain_point`, `evidence.text.visual_description`, `evidence.text.spoken_transcript`, `evidence.text.ocr_text`
+| Field | Meaning |
+|-------|---------|
+| `results` | The page of ads, videos, apps or creators |
+| `view_url` | The App Fuel gallery with the same filters, on ad and video searches; `null` when `return_view=false`. It can be long, because it lists the app ids |
+| `summary` | One line on what was returned. It gives no total: use `stats` for that |
+| `pagination` | Page position, and `next_request` when there is more: the arguments of the next call |
+| `stats` | Totals over every match, not only this page; present with `include_stats=true` |
+| `facets.apps` | The apps behind the matches |
+| `query.normalized_filters` | The filters as the server applied them: check it when a result looks wrong |
 
-Paid ad detail fields:
+## Paid ad
 
-- `public_id`, `creative_key`, `ad_id`
-- `summary`: same compact shape as a paid ad search result.
-- `detail.app`: app context attached to the creative.
-- `detail.ad`: status, timing, duration, variant, usage, platform, and destination context.
-- `detail.creative`: title, body text, caption, CTA, and media items.
-- `detail.analysis`: sanitized AI analysis when `include_analysis=true`.
-- `view_url`: App Fuel gallery entry point for the app when available.
+| Field | Meaning |
+|-------|---------|
+| `public_id` | `ad_...`. The id for `ad_detail`, `similar_ads` (as `ad_id`) and `save_item` (as `item_key`). `creative_key` is an older id, accepted when there is no `public_id` |
+| `appfuel_url` | Opens this ad on App Fuel |
+| `ad` | `is_active`, `media_type`, `recency` (`bucket` and `label`, no exact date), `last_seen_at`, `flight_days` (how long it has run), `variants_count` |
+| `overview` | The quick read: hook text, type and source, main claim, value proposition, pain points, personas, offer, strategy summary, description, structure |
+| `creative` | Title, body text, CTA, `thumbnail_url`, `media_url` |
+| `evidence.text` | Spoken transcript, on-screen text (`ocr_text`), visual description, proof signals, awareness stage |
+| `evidence.creative_ai` | Formats, production quality, cut speed, pain intensity, scene count, `radar_average` |
+| `evidence.people` | Role, gender and age-range labels of the people shown. Labels of the creative, not identity |
+| `app` | `id`, `name`, `category`, `latest_revenue` |
 
-Similar paid ad fields:
+`ad_detail` adds `detail` (`app`, `ad`, `creative` with every media item, and `analysis` when `include_analysis=true`). `similar_ads` returns `similar_ads` (each with `similarity`) and `own_app_variants`.
 
-- `source_creative_key`
-- `similar_ads`: cross-app or best matching creatives with the paid ad result shape plus `similarity`.
-- `own_app_variants`: same-app variants when available.
-- `method`: similarity strategy metadata.
-- `query`: normalized similar-ad request settings.
+## Organic video
 
-Organic reel result fields:
+| Field | Meaning |
+|-------|---------|
+| `public_id` | `reel_...`, or `ugc-<n>` for a creator video. The id for `reel_detail`, `similar_reels` (as `reel_id`) and `save_item` |
+| `source` | `app_reel` (the app's own Instagram reel), `app_video` (the app's own account elsewhere, usually TikTok), `creator_video` (a creator promoting the app) |
+| `platform` | `instagram` or `tiktok` |
+| `appfuel_url` | Opens this video on App Fuel |
+| `organic` | `instagram_username` (the posting account's handle, on TikTok too), `permalink` (the original post), `posted_at`, `views`, `likes`, `comments`, `account_type` |
+| `creative` | Caption, duration, music, `thumbnail_url`, and `video_url`: a signed MP4 link, valid for days, that can be downloaded and watched |
+| `creator` | `handle`, `followers`, `country`, `ai_visuals`, `standout`, `format`, `target_market`. Null for the apps' own Instagram reels |
+| `evidence` | Same shape for every source: `text` (description, transcript, on-screen text, strategy summary), `creative_ai` (hook, `creator_mode`, `ui_context`, cut speed, ending, mechanics), `people`. Single labels can be null |
+| `similarity` | `score` and `same_app`, in `similar_reels` results |
 
-- `public_id`: opaque public organic video id for URLs, `reel_detail`, `similar_reels` and save-item, for example `reel_8080198d0b44ab81e6c5` (creator videos: `ugc-<n>`).
-- `reel_id`: returned organic reel identifier for follow-up when public_id is not available.
-- `appfuel_url`: direct App Fuel link that opens this one video; show it verbatim.
-- `source`: `app_reel` (the app's own Instagram reel), `app_video` (the app's own account on UGC Radar, usually its TikTok) or `creator_video` (a creator promoting the app); `platform`: `instagram` or `tiktok`.
-- `creator.handle`, `creator.followers`, `creator.country`, `creator.ai_visuals`, `creator.standout`, `creator.format`, `creator.target_market` (UGC Radar videos only; null for the apps' own Instagram reels)
-- `creative.video_url`: a signed MP4 link (valid for days) the agent can download and watch; `creative.thumbnail_url`: the poster image. Present for every source.
-- `evidence`: the same AI text evidence for every source (below); null only for a creator video UGC Radar has not analysed yet.
-- `similarity.score`, `similarity.same_app` (similar_reels results)
-- `app.id`, `app.name`, `app.category`, `app.icon_url`, `app.latest_revenue`
-- `organic.instagram_username`, `organic.account_type`, `organic.permalink`, `organic.posted_at`, `organic.views`, `organic.likes`, `organic.comments`
-- `creative.title`, `creative.caption_text`, `creative.music_title`, `creative.music_artist`, `creative.video_duration`, `creative.thumbnail_url`, `creative.video_url`
-- `evidence.people.genders`, `evidence.people.age_ranges`, `evidence.people.label_note`
-- `evidence.creative_ai.hook_text`, `evidence.creative_ai.hook_type`, `evidence.creative_ai.hook_source`, `evidence.creative_ai.creator_mode`, `evidence.creative_ai.ui_context`, `evidence.creative_ai.ui_clarity`, `evidence.creative_ai.cut_speed`, `evidence.creative_ai.ending_type`, `evidence.creative_ai.mechanics`
-- `evidence.text.organic_strategy_summary`, `evidence.text.reel_description`, `evidence.text.caption_summary`, `evidence.text.spoken_transcript`, `evidence.text.ocr_text`, `evidence.text.search_tags`
+## App
 
-App search and app detail fields:
+| Field | Meaning |
+|-------|---------|
+| `app.id` | The id for `app_detail`, `include_app_ids` and `save_item` |
+| `app.latest_revenue`, `app.latest_revenue_month` | Estimated revenue of the latest complete month |
+| `revenue_30d`, `revenue_trend`, `top_market`, `chart_rank`, `running_ads` | Catalog searches only |
+| `app.match` | How well the app matched `app_product_query` (score and rank) |
+| `app.intelligence` | One-liner, use cases, audiences, job to be done, why it is interesting or unique, novelty and incumbent scores |
+| `app.social` | `instagram_username`, `tiktok_username`, `has_instagram_reels` |
+| `revenue_series`, `current_revenue` | `app_detail`: complete months, and the running month plus the last 30 and 7 days |
+| `latest_rankings` | `app_detail` with `include_rankings=true`: the latest chart snapshot, capped by `rankings_limit`. For history use `app_ranking_history` |
+| `similar_apps`, `view_urls` | `app_detail`: similar apps, and gallery links for the app's ads, organic videos and creator videos |
 
-- `app.id`, `app.name`, `app.subtitle`, `app.seller`, `app.categories`
-- `app.icon_url`, `app.rating_average`, `app.rating_count`, `app.release_date`
-- `app.latest_revenue`, `app.latest_revenue_month`
-- `app.match`: app semantic match metadata when app_product_query was used, including product query, score, rank, and combined score.
-- `app.store_links.ios`, `app.store_links.android`
-- `app.social.instagram_username`, `app.social.has_instagram_reels`
-- `app.intelligence.oneLiner`
-- `app.intelligence.primaryUseCases`
-- `app.intelligence.targetAudiences`
-- `app.intelligence.nicheStatus`
-- `app.intelligence.jobToBeDone`
-- `app.intelligence.opportunityLens`
-- `app.intelligence.whyInteresting`
-- `app.intelligence.whyUnique`
-- `app.intelligence.buildability`
-- `app.intelligence.networkEffects`
-- `app.intelligence.noveltyScore`, `app.intelligence.commodityScore`, `app.intelligence.incumbentScore`
-- `revenue_series`: recent monthly app revenue rows when requested.
-- `latest_rankings`: latest category/country/collection ranking snapshot rows when requested. This is capped by `rankings_limit` and is not daily ranking history.
-- `similar_apps`: compact app objects.
-- `view_urls.ads`, `view_urls.organic_reels`, `view_urls.creator_videos`: App Fuel gallery entry points for that app.
-- `app.social.tiktok_username`: the app's own TikTok account when known.
+## App Store reviews
 
-App Store review fields:
+- `app`: the app that was resolved (`store_id`, `name`, `developer_name`, `is_in_appfuel_library`). Check it when you searched by name.
+- `request.resolution`: how the app was found.
+- `metrics.returned_reviews`, `metrics.rating_distribution`.
+- `countries[].reviews[]`: each with `date` (day or null), `rating` (1-5) and `text` (title and body merged).
 
-- `status`, `schema_version`, `generated_at`
-- `app.store_id`, `app.name`, `app.developer_name`, `app.app_store_url`, `app.icon_url`, `app.is_in_appfuel_library`
-- `request.countries`, `request.reviews_per_country`, `request.ratings`, `request.force_refresh`, `request.resolution`
-- `metrics.returned_reviews`, `metrics.rating_distribution`
-- `countries[].country`, `countries[].returned_reviews`, `countries[].reviews[]`
-- Each review contains `date` (day or null), `rating` (1-5), and `text` (title and body merged without duplication).
+## Saved research
 
-Use low-star review text for pain clusters and high-star text for desired outcomes and praise. Rating filters apply within the latest 500-review pool before the return limit, so they may return fewer rows than requested. Reviews are stored and recent pools are reused for 14 days; request `force_refresh=true` to refresh. Version `2026-09-21.app-store-reviews.3` replaces duplicated raw top-level reviews with these compact per-country results.
+- `collections`: id, name, `isPublic`, item count, and `url` for a public collection.
+- `items`: the saved apps, ads and videos, with notes and tags.
+- `filters`: the saved filters, with `surface` and `filters`.
+- `kpis`: counts and the collection item limit.
 
-Agent REST and MCP error fields:
+## Errors
 
-- Errors return both `error` and `detail`; they contain the same object for compatibility.
-- `error.code`: machine-readable code such as `invalid_arguments` (MCP: unknown argument name, wrong type, out of range, wrong choice, missing argument), `unknown_tool`, `invalid_request`, `app_reviews_limit_exceeded`, `app_reviews_country_limit_exceeded`, `not_found`, `app_not_found`, `ad_not_found`, `app_reviews_rate_limited`, `app_reviews_configuration_error`, `app_reviews_unavailable`, or `monthly_request_limit_exceeded`.
-- `error.message`: human-readable explanation.
-- `error.status`: HTTP status code.
-- `error.invalid_fields[]`: one item per argument to fix. `field`, `reason` (`unknown_argument`, `invalid_value`, `required`, `not_found`), the rejected `value`, a `hint`, `allowed` (every accepted value of a fixed list), `did_you_mean` (the nearest accepted value or argument name), `accepts` (the argument's description), alternative `fields`.
-- `error.valid_arguments`: the tool's argument names, when an unknown argument was sent.
-- `error.guidance`: what to do next. `error.retryable`: true only for temporary failures (rate limits, outages); otherwise fix the arguments first.
-- Nothing is dropped silently: unknown argument names, label values outside their list, unknown categories and ids that match nothing all return an error.
-- Limit errors can include `requested` and `limit`; monthly usage errors include `used`, `limit`, and `resetAt`.
+A refused call returns `error` (the same object is repeated under `detail`).
 
-Saved research fields:
+| Field | Meaning |
+|-------|---------|
+| `error.code` | For example `invalid_arguments`, `not_found`, `app_not_found`, `ad_not_found`, `ambiguous_app`, `app_reviews_limit_exceeded`, `app_reviews_country_limit_exceeded`, `app_reviews_rate_limited`, `app_reviews_unavailable`, `monthly_request_limit_exceeded` |
+| `error.invalid_fields[]` | One item per argument to fix: `field`, `reason` (`unknown_argument`, `invalid_value`, `required`, `not_found`), the `value` sent, a `hint`, `allowed` (every accepted value of a fixed list) and `did_you_mean` |
+| `error.valid_arguments` | The tool's argument names, when an unknown one was sent |
+| `error.guidance` | What to do next |
+| `error.retryable` | True only for temporary failures (rate limits, outages). Otherwise fix the arguments first |
 
-- `collections`: collection id, name, `isPublic`, item count, created/updated timestamps, and `url` for public collections.
-- `items`: saved app/ad/reel records with title, subtitle, app id, tags, notes, thumbnail/media URLs, metadata, source payload, collection id, and timestamps.
-- `filters`: saved filter views with surface, name, description, filters, summary, and timestamps.
-- `kpis`: saved item/filter counts, collected-item count, and collection item limit.
-- `pagination`: item pagination and `next_request` when more saved items are available.
+Limit errors add `requested` and `limit`; monthly usage errors add `used`, `limit` and `resetAt`.
 
-Missing values can be `null`, empty arrays, or absent. People labels are creative-content labels, not identity recognition.
-
-Do not promise unsupported raw database fields. If the user needs data not listed here, say the current agent surface does not return it and use schema tools plus `view_url` for inspection.
+If the user needs data that no field here carries, say that App Fuel's agent tools do not return it, and offer `view_url` for a look in the product.

@@ -1,47 +1,41 @@
-# App Research Workflow
+# App Research
 
-Use this workflow for app discovery, competitor discovery, revenue-banded markets, app detail, rankings, and similar apps.
+App discovery, competitors, revenue bands, chart history and similar apps.
 
-## Tool Choice
+## `search_apps` has two modes
 
-- Use `search_apps` for app discovery by name, category, audience, job-to-be-done, competitor set, product concept, or app description.
-- Use `app_product_query` when the user describes what kind of app they want, such as `photo and video editing apps` or `fasting tracker for women`; use `query` for an app name.
-- `search_apps` has two modes. A plain search (only `query` / `app_product_query`, optionally `ad_presence` / `organic_presence`) matches every app App Fuel knows. Any other filter, a sort other than `relevance`, or no query at all reads the App Radar catalog: iOS App Store apps, games excluded, with `revenue_30d`, `revenue_trend`, `top_market`, `chart_rank`, `running_ads` and `pagination.total` in each result.
-- Catalog filters: `category`, `min_app_revenue` / `max_app_revenue`, `app_release_start` / `app_release_end`, `min_ads_30d` / `max_ads_30d`, `min_organic_views_30d` / `max_organic_views_30d`, `revenue_trend` (up, flat, down), `top_market`, `breakouts_only`. Sorts: `relevance`, `revenue`, `ads_30d`, `organic_views_30d`, `newest`, `trending`.
-- `ad_presence=running_ads` keeps apps advertising right now; `organic_presence=has_reels` apps with organic videos.
-- Use `app_ranking_history` for chart momentum ("how did it climb", "when did it enter the top 50"): daily ranks per chart with latest, best and worst rank and the 7/30/90-day change.
-- Use `app_detail` after an app is selected, or when the user asks for revenue, app intelligence, similar apps, or gallery entry points. `revenue_series` holds complete months; `current_revenue` has the running month, the last 30 and 7 days.
-- Set `include_rankings=true` only when the user asks for rankings. Keep `rankings_limit` modest unless the user asks for a larger ranking sample.
-- Use `describe_apps_schema` when unsure about current fields, filters, or limits.
+- **Plain search**: only `query` (an app name) or `app_product_query` (what the app does, such as `fasting tracker for women`), optionally with `ad_presence` / `organic_presence`. It matches every app App Fuel knows.
+- **Catalog search**: any other filter, a sort other than `relevance`, or no query at all. It reads the App Radar catalog (iOS App Store apps, games excluded) and each result adds `revenue_30d`, `revenue_trend`, `top_market`, `chart_rank` and `running_ads`, with `pagination.total`.
 
-## Revenue And Market Filters
+So an app missing from a filtered search may still exist: search it by name without filters.
 
-For requests such as "apps doing 20k a month and running ads":
+Catalog filters: `category`, `min_app_revenue` / `max_app_revenue`, `app_release_start` / `app_release_end`, `min_ads_30d` / `max_ads_30d`, `min_organic_views_30d` / `max_organic_views_30d`, `revenue_trend` (up, flat, down), `top_market`, `breakouts_only`. Sorts: `relevance`, `revenue`, `ads_30d`, `organic_views_30d`, `newest`, `trending`.
 
-- Use `min_app_revenue` and `max_app_revenue`. In `search_apps` they mean estimated revenue over the last 30 days; in `search_ads`, `search_reels` and `search_creators` they mean the app's latest complete month.
-- For "around 20k", start with `min_app_revenue=15000` and `max_app_revenue=30000`.
-- For "20k+", use `min_app_revenue=20000`.
-- For smaller-app research, add an upper bound so results do not drift toward category leaders.
+`ad_presence="running_ads"` keeps apps advertising right now; `organic_presence="has_reels"` keeps apps with organic videos.
 
-Do not inspect local config files or credentials to discover hidden API options. Use schema tools and documented filters.
+## Revenue bands
 
-## App-To-Creative Drilldown
+`min_app_revenue` / `max_app_revenue` mean estimated revenue over the last 30 days in `search_apps`, and the app's latest complete month in `search_ads`, `search_reels` and `search_creators`.
 
-When app search identifies interesting apps:
+- "Around 20k a month": `min_app_revenue=15000`, `max_app_revenue=30000`.
+- "20k+": `min_app_revenue=20000`.
+- For small-app research always set an upper bound, otherwise the results drift toward the category leaders.
 
-1. Use `app_detail` on selected apps for context, revenue, similar apps, and gallery URLs.
-2. Use `search_ads` with `include_app_ids` to inspect paid ads for selected apps.
-3. Use `search_reels` with `include_app_ids` to inspect organic content for selected apps.
-4. Use `app_store_reviews` when user language, pain points, objections, or praise evidence is needed.
+## One app
 
-Keep app ids out of creative `query`; use `include_app_ids`, `exclude_app_ids`, or `app_product_query`.
+- `app_detail`: intelligence, similar apps and gallery links. `revenue_series` holds complete months; `current_revenue` has the running month and the last 30 and 7 days. Set `include_rankings=true` only when the user asks for rankings.
+- `app_ranking_history`: chart momentum ("how did it climb", "when did it enter the top 50"). Daily ranks per chart with the latest, best and worst rank and the 7/30/90-day change.
 
-## Output
+## From apps to their creatives
 
-Lead with the scope and result count. Include the filters used, especially country/category/revenue/status constraints. Prefer compact tables for app comparisons and short evidence-backed takeaways.
+1. `search_ads` with `include_app_ids` for their paid ads.
+2. `search_reels` with `include_app_ids` for their organic videos.
+3. `app_store_reviews` when the user's own words, pain points or praise are needed.
 
-Useful next actions often include:
+App ids go in `include_app_ids` / `exclude_app_ids`, never in `query`.
 
-- inspect ads or reels for the top apps
-- pull reviews for selected apps
-- save selected apps to a collection
+## Writing the answer
+
+Lead with the scope and the result count, and state the filters used (category, revenue band, status). A compact table works best for comparing apps.
+
+Use only the documented filters and the schema tools; do not look in local config files or credentials for other API options.

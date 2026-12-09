@@ -1,36 +1,29 @@
-# Review Research Workflow
+# Review Research
 
-Use this workflow when the user asks for App Store review text, low-star pain points, high-star praise language, objections, missing features, trust gaps, desired outcomes, or review-evidence hooks.
+Public App Store review text: low-star pain points, high-star praise, objections, missing features, and hooks built on them.
 
-## Tool Choice
+## Calling `app_store_reviews`
 
-- Use `app_store_reviews` for public App Store reviews.
-- Use `describe_app_reviews_schema` when unsure about current review inputs or error codes.
-- Prefer `app="store:<store_id>"` when an ID is known. App names and App Store URLs also work; inspect the resolved identity.
-- For ambiguous names, select a returned candidate and retry its explicit store ID. Never repeat an unchanged ambiguous request.
+- `app`: `store:<store_id>` when the id is known. A name or an App Store URL also works, so check which app was resolved. A well-known name usually matches several apps and returns `ambiguous_app` with candidates: call again with the right candidate's store id.
+- `countries`: two-letter App Store codes (`us`, `gb`, `de`), default `us`, up to 10. The country inside a URL only helps find the app.
+- `reviews_per_country`: 1-500, default 500. A larger number is refused with `app_reviews_limit_exceeded`.
+- `ratings`: `1`, `5`, `[1,2,3]` or `"1-3"`.
 
-## Inputs And Limits
+## What the sample is
 
-- `countries` defaults to `us` and uses two-letter App Store country codes such as `us`, `gb`, or `de`. A URL storefront only helps identity lookup.
-- Return 1-500 reviews per country (default 500) across up to 10 countries. Each refresh collects the latest pool of up to 500 unique valid reviews per country.
-- Reviews are stored and recent pools are reused for 14 days, including completed empty or low-volume scans. Use `force_refresh=true` to fetch again. Stored matching reviews remain available if fetching fails.
-- Use `ratings=1`, `ratings=5`, `ratings=[1,2,3]`, or `ratings="1-3"` for star buckets.
-- Rating filters apply within the latest 500-review pool before the return limit, so results may be fewer than requested. Historical reviews do not expand the pool.
-- If the tool returns `error.code="app_reviews_limit_exceeded"`, use `reviews_per_country` from 1 through 500. Do not retry the same oversized request.
+Each country has a pool of its latest 500 reviews at most. Star filters apply inside that pool, so a star bucket can return fewer reviews than asked for, and older reviews never fill it. Describe the result as recent reviews, not all-time reviews.
 
-## Review-To-Hook Workflow
+Pools are reused for 14 days, including empty ones. `force_refresh=true` fetches again; use it only when newly posted reviews matter.
 
-Use reviews as evidence, not generic sentiment filler:
+## From reviews to hooks
 
-1. Pull recent reviews for selected apps and countries.
-2. Use low-star reviews for pains, objections, churn triggers, confusing UX, missing features, cancellation reasons, and trust gaps.
-3. Use high-star reviews for desired outcomes, proof language, recommendation language, and moments of delight.
-4. Cluster repeated language into concise pain or praise themes.
-5. Compare those themes against competitor ads or reels using `search_ads`, `ad_detail`, `similar_ads`, or `search_reels`.
-6. Output creative brief candidates with pain cluster, review evidence, recommended hook/body/CTA, format, why it should work, example first 3 seconds, and confidence.
+1. Pull low-star reviews for pains, objections, churn triggers and missing features, and high-star reviews for desired outcomes and proof language.
+2. Group repeated wording into a few themes, each with its review evidence.
+3. Check the themes against what competitors already say, with `search_ads` or `search_reels`.
+4. Draft concepts: theme, review evidence, hook, body, CTA, format, first three seconds, confidence.
 
-AI drafts; a human approves. Missing reviews, weak review evidence, or missing own performance data should lower confidence rather than break the workflow.
+These are drafts for a person to approve. Thin review evidence lowers the confidence of a concept; it is not a reason to stop.
 
-## Output
+## Writing the answer
 
-Include returned review count, countries, ratings filter, and strongest themes. Read `countries[].reviews[]` for `date`, `rating`, and merged `text`; do not describe the sample as all-time reviews. Use short paraphrased evidence snippets instead of long quote dumps. For creative strategy, connect each recommendation to a review theme and an observed ad/reel pattern when available.
+Give the review count, countries and star filter, then the strongest themes. Reviews are in `countries[].reviews[]` with `date`, `rating` and `text`. Paraphrase with short snippets instead of long quote dumps, and tie each recommendation to a theme.

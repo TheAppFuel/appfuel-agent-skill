@@ -1,46 +1,21 @@
-# Creative Research Workflow
+# Creative Research
 
-Use this workflow for paid ads, organic Reels, creator (UGC) videos from TikTok and Instagram, creators, hooks, creative patterns, examples, similar ads or videos, and visual App Fuel galleries.
+Paid ads, organic videos, creators, hooks and look-alikes. Examples are MCP tool arguments: every filter is its own argument.
 
-All request examples are MCP tool arguments: every filter is its own argument. There is no `filters` object.
+## Contents
 
-## Query Rule
+- Splitting a request into arguments
+- Paid ads (`search_ads`)
+- Organic videos (`search_reels`)
+- Creators (`search_creators`)
+- Page sizes and going deeper
+- Writing the answer
 
-`query` searches the whole AI creative/content profile inside ads or reels. It is not a hook-only or field-specific embedding search.
+## Splitting a request into arguments
 
-Put only creative-content ideas in `query`, such as:
+The creative idea goes in `query`, the market in `app_product_query`, everything else in its own argument.
 
-- scene or visual moment
-- claim or offer
-- product UI moment
-- spoken transcript, caption, OCR, or hook-like wording
-- pain point or desired outcome
-- creator mechanic or reel format
-
-Put structured constraints in their own arguments:
-
-- category
-- active/running status
-- app ids
-- app product concept
-- account type
-- media type
-- hook type label
-- people labels
-- video duration
-- dates
-- app revenue
-- grouping
-- sorting
-- pagination
-
-If the user asks for a category/status list without a creative idea, use `query=""`.
-
-## App-Level Semantic Matching
-
-Use `app_product_query` for the app/product market, not `query`.
-
-Correct for "find active ads with travel features from photo and video editing apps":
+"Active ads with travel features from photo and video editing apps":
 
 ```json
 {
@@ -52,7 +27,7 @@ Correct for "find active ads with travel features from photo and video editing a
 }
 ```
 
-Correct for "Health & Fitness apps running ads":
+"Health & Fitness apps running ads" (no creative idea, so an empty query):
 
 ```json
 {
@@ -64,69 +39,91 @@ Correct for "Health & Fitness apps running ads":
 }
 ```
 
-## Multi-Query
-
-Use a string array only for semantically distinct alternatives:
+Several ideas at once, each a different concept:
 
 ```json
 {
   "query": ["dog training tip", "dog walking routine", "puppy care app demo"],
   "category": "LIFESTYLE",
-  "active_status": "active",
   "media_type": "video",
   "group_by_app": true,
   "limit": 20
 }
 ```
 
-Do not expand one phrase into tiny variants such as `POV`, `POV:`, `POV you`, and `POV you're`.
+`group_by_app=true` answers "which apps do this" (apps with their examples). `group_by_app=false` answers "show me ads that ..." or "find the video that ..." (one ranked list).
 
-## Paid Ads
+A page does not say how many matches exist in total. When the user needs a count or a ranking of apps ("how many", "who does this most", "the top app"), add `include_stats=true`: `stats` covers every match.
 
-- Use `search_ads` for paid creative research.
-- Read each result's `overview` before calling detail. It usually contains hook, hook type/source, main claim, value proposition, pain points, target personas, offer, strategy summary, ad description, and structure.
-- Use `ad_detail` when the user selects one ad or asks for deeper single-ad analysis.
-- Use `similar_ads` when the user asks for more examples like one ad.
-- Pass the ad's `public_id` (`ad_...`) as `ad_id` to `ad_detail` and `similar_ads`, and as `item_key` to `save_item`. Use another returned identifier only when no public id exists.
-- Sorts: `relevance` (default with a query), `recent` (newest first, default without), `oldest`, `longest_running`, `revenue`, `radar`.
-- Timing: `recency` (`last_7_days`, `last_14_days`, `last_30_days`, `last_90_days`, `older_than_90_days`) is when the creative first ran on Meta; `min_run_days` / `max_run_days` is how long it has run. Long-running is a longevity signal, not proof of returns.
-- Label filters have fixed lists, shown in full in each argument's description: `hook_type` (35 labels such as `pain_point_callout`, `question`, `curiosity_gap`, `transformation_promise`), `creative_format` (`ugc_style`, `app_demo_style`, `screen_recording_style`, `static_graphic`, ...), `people_role` (`creator`, `actor`, `customer`, `presenter`, `expert`, ...), `people_gender` (`female`, `male`, `mixed_group`, `unclear`), `people_age_range` (`18_24`, `25_34`, ...), `production_quality`, `cut_speed`, `pain_intensity`. A value outside the list is refused with the allowed values; do not guess labels.
-- `include_stats=true` adds `stats` over every matching ad (who advertises most, formats, hooks, run lengths): use it for market-share questions instead of paging.
-- `min_app_revenue` / `max_app_revenue` use the app's latest complete month of estimated revenue (USD).
+A sort other than `relevance` orders every match by that field, so with a query the first results can be only loosely on topic. For "the latest videos about X", scope the market as well (`app_product_query`), then read the results and leave out the ones that miss.
 
-## Organic Videos (Reels And Creator Videos)
+## Paid ads (`search_ads`)
 
-- Use `search_reels` for organic research.
-- `account`: `all` (default) = the apps' own accounts and creators merged; `app` = the apps' own accounts only (their Instagram reels and their own TikTok accounts); `creator` = creators promoting apps only.
-- Creator-video filters (they leave the apps' own Instagram reels out, since those carry no such labels): `creator_country` (US, GB, ...), `ai_visuals` (none, partial, heavy), `standout`, `creator_handle` (more videos from an account: the result's `creator.handle`), `min_creator_followers`.
-- Labels every source carries, each with a fixed list in its argument description: `creator_mode` (talking_head, screen_recording, hands_only, faceless, ...), `hook_type`, `ui_context`, `dominant_emotion`, `people_gender`, `people_age_range`, `language`. A value outside the list is refused with the allowed values.
-- `platform`: `instagram` keeps the apps' own Instagram reels next to Instagram creators; `tiktok` returns TikTok videos only (creators, or with `account=app` the apps' own TikTok accounts).
-- `account_type` (app_account, company_account, influencer_creator) labels the apps' own Instagram accounts and limits the search to those reels.
-- Engagement and time: `min_views` / `max_views` (a band such as 10k-100k), `min_likes`, `min_comments`, `posted_within_days` (7 = the last week; the server counts the days), or exact `date_start` / `date_end` as `YYYY-MM-DD` (relative phrases are refused). "Latest" = `sort=recent` (sorts: `relevance`, `recent`, `views`, `likes`, `comments`, `revenue`). Total views per app: `min_app_views` / `max_app_views` over the same date range ("apps with 1M+ organic views this month" = `min_app_views=1000000`, `posted_within_days=30`). Duration: `min_video_duration_seconds` / `max_video_duration_seconds` (0-1800).
-- Use engagement filters, dates, duration, app revenue, app ids, and category as typed constraints; put the creative idea in `query`.
-- Each result says `source` (`app_reel` = the app's own Instagram reel, `app_video` = the app's own account on UGC Radar, usually its TikTok, `creator_video` = a creator promoting the app), `platform`, and carries `appfuel_url` (opens that video on App Fuel), `organic.permalink` (the original post) and `creative.video_url`. UGC Radar videos add a `creator` block (handle, followers, country, ai_visuals, standout, format, target_market); how the creator appears is `creator_mode` in `evidence`, for every source. Every source carries the same `evidence` block (description, transcript, on-screen text, hook, strategy summary, labels; null only for a creator video not analysed yet), and `creative.video_url` is a signed MP4 link the agent can download and watch.
-- Example, "the latest reels about video editing with more than 10k views from the last 7 days": `search_reels` with `query="video editing"`, `min_views=10000`, `posted_within_days=7`, `sort="recent"`, `group_by_app=false`.
-- Use `reel_detail` for one video's full transcript, on-screen text and description (search results truncate them), and `similar_reels` for look-alikes across both kinds of account. Both take `public_id` (`reel_...`, or `ugc-<n>` for a creator video).
-- For "find me the video that ...", use `group_by_app=false` for one ranked list. For "which creators promote app X", use `account=creator` with `include_app_ids`. `app_detail` returns the app's own TikTok handle (`social.tiktok_username`) and `view_urls.creator_videos`.
-- Prefer `public_id` (`reel_...` or `ugc-<n>`) for save-item.
-- `include_stats=true` adds `stats` over every matching video (views, apps, creators, platform split): use it for "which apps get the most organic views" instead of paging.
+| The user wants | Argument |
+|----------------|----------|
+| Ads running now | `active_status="active"` |
+| Video or image ads | `media_type` |
+| New creatives | `recency`: `last_7_days`, `last_14_days`, `last_30_days`, `last_90_days`, `older_than_90_days`. It is when the creative first ran on Meta; the exact start date is not exposed |
+| Long-running ads | `min_run_days` / `max_run_days`, or `sort="longest_running"` |
+| A hook, format or kind of person | `hook_type`, `creative_format`, `people_role`, `people_gender`, `people_age_range`, `production_quality`, `cut_speed`, `pain_intensity` |
+| Apps of a certain size | `min_app_revenue` / `max_app_revenue`: the app's latest complete month, estimated, USD |
+| Only, or without, certain apps | `include_app_ids` / `exclude_app_ids`, with ids from `search_apps` |
+| Who advertises most, which formats or hooks dominate | `include_stats=true`: `stats` covers every match, so there is no need to page |
 
-## Creators
+- The label filters take fixed lists, shown in full in each argument's description. A value outside the list is refused, so pick from the list.
+- `hook_type` is a label filter. To search hook wording, put the wording in `query`.
+- The default sort is `relevance` with a query and `recent` without one.
+- Each result's `overview` already holds the hook, main claim, value proposition, pain points, personas, offer and structure. Read it before spending a call on `ad_detail`.
+- An ad's `public_id` (`ad_...`) is its id everywhere: `ad_id` for `ad_detail` and `similar_ads`, `item_key` for `save_item`.
 
-- Use `search_creators` to rank the creators themselves: `sort` = `views` (default), `videos`, `followers`, `recent`, `apps`, or `relevance` with a `query`.
-- Narrow with `app_product_query`, `include_app_ids`, `category`, `platform`, `creator_country`, `min_creator_followers`, `language`, `posted_within_days`, `min_views`, `min_total_views`.
-- Each creator comes with totals over the matching videos, the apps they promote and their top videos. `creator_handle` returns one creator's profile; `more_videos` in a result is a ready `search_reels` call for all their videos.
+## Organic videos (`search_reels`)
 
-## Pagination
+Results mix three sources, named in each result's `source`: `app_reel` (the app's own Instagram reel), `app_video` (the app's own account elsewhere, usually TikTok) and `creator_video` (a creator promoting the app).
 
-Flat search pages return up to 50 paid creatives or organic videos. Grouped app pages return up to 20 apps, with up to 24 ads or videos per app.
+| The user wants | Argument |
+|----------------|----------|
+| Creators only, or the apps' own accounts only | `account="creator"` or `account="app"` (default `all`) |
+| One platform | `platform="tiktok"` or `"instagram"` |
+| The creator videos for app X | `account="creator"` with `include_app_ids`. To rank the creators themselves, use `search_creators` |
+| More from one creator | `creator_handle`, from a result's `creator.handle` |
+| Creator country, size, AI visuals | `creator_country`, `min_creator_followers`, `ai_visuals`, `standout` |
+| How the video is made | `creator_mode` (talking head, screen recording, faceless, ...), `hook_type`, `ui_context`, `dominant_emotion`, `people_gender`, `people_age_range`, `language` |
+| A views band, or minimum engagement | `min_views` / `max_views`, `min_likes`, `min_comments` |
+| "From the last week" | `posted_within_days=7`; the server counts the days |
+| Exact dates | `date_start` / `date_end` as `YYYY-MM-DD`; phrases such as "last month" are refused |
+| "Latest" | `sort="recent"` |
+| Apps with 1M+ organic views this month | `min_app_views=1000000` with `posted_within_days=30` (total views per app over the date range) |
+| Video length | `min_video_duration_seconds` / `max_video_duration_seconds` |
 
-When `pagination.has_more=true`, call the same tool again with `pagination.next_request` as its arguments, exactly as returned: it is the complete next call (same filters, same flat or grouped mode, the position moved on, and a `cursor` when a page mixes the apps' own accounts and creators). To inspect more than 24 examples from one selected app, make a follow-up flat request with `include_app_ids`, `group_by_app=false`, and `offset` pagination.
+- The creator filters (`creator_country`, `ai_visuals`, `standout`, `creator_handle`, `min_creator_followers`) leave the apps' own Instagram reels out, because those carry no such labels. `account_type` does the opposite: it keeps only the apps' own Instagram accounts.
+- A label filter keeps only videos that carry that label. Many creator videos have no `hook_type` or `ui_context` yet, so these filters can drop most of them; say so when a filtered result is thin.
+- Every result has `appfuel_url`, `organic.permalink` (the original post) and `creative.video_url`, a signed MP4 link you can download and watch when the text evidence is not enough.
+- `evidence` (description, transcript, on-screen text, hook, labels) has the same shape for every source; single labels inside it can be null.
+- Search results shorten transcripts and on-screen text. `reel_detail` returns them in full; `similar_reels` finds look-alikes across all three sources. Both take the video's `public_id` (`reel_...`, or `ugc-<n>` for a creator video) as `reel_id`; it is also the `item_key` for `save_item`.
+- `include_stats=true` adds totals over every match (views, apps, creators, platform split): use it for "which apps get the most organic views".
 
-## When A Call Is Refused
+"The latest videos about video editing with more than 10k views from the last 7 days":
 
-The error names the argument: `error.invalid_fields[]` has `field`, `reason` (`unknown_argument`, `invalid_value`, `required`, `not_found`), the `value` sent, a `hint`, and for fixed lists `allowed` plus `did_you_mean`. Fix that argument and call again; `error.retryable` is true only for temporary failures.
+```json
+{
+  "query": "video editing",
+  "min_views": 10000,
+  "posted_within_days": 7,
+  "sort": "recent",
+  "group_by_app": false
+}
+```
 
-## Output
+## Creators (`search_creators`)
 
-Lead with the count and `view_url` when present. Summarize strongest examples or patterns with evidence from result `overview`, `creative`, `ad`, `organic`, and `evidence` fields. Describe people labels as creative-content labels, such as "male-presenting creative label"; do not imply identity recognition.
+Ranks the creators themselves. `sort`: `views` (default), `videos`, `followers`, `recent`, `apps`, or `relevance` with a `query`. Narrow with `app_product_query`, `include_app_ids`, `category`, `platform`, `creator_country`, `min_creator_followers`, `language`, `posted_within_days`, `min_views`, `min_total_views`.
+
+Each creator comes with totals over the matching videos, the apps they promote and their top videos. The totals follow the filters you send: carry over the date range and platform of the search you are following up, or the numbers are all-time. `search_creators` returns no `view_url`. `creator_handle` returns one creator's profile, and `more_videos` in a result is a ready `search_reels` call for all of that creator's videos.
+
+## Page sizes and going deeper
+
+A flat page holds up to 50 ads or videos. A grouped page holds up to 20 apps with up to 24 examples each. To see more than 24 from one app, search again with `include_app_ids` for that app, `group_by_app=false` and `offset`.
+
+## Writing the answer
+
+Lead with what was searched and `view_url`, and with the total when you asked for `stats`. Back each pattern with evidence from the results (`overview`, `evidence`, `organic`), and give each example its `appfuel_url`.
