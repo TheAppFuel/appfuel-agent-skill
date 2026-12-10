@@ -1,7 +1,7 @@
 ---
 name: appfuel-data
 metadata:
-  version: 2026-12-09.agent-guide.26
+  version: 2026-12-09.agent-guide.27
 description: Researches mobile apps and their marketing through the App Fuel MCP tools, covering app discovery and revenue, App Store chart history, App Store reviews, paid Meta ads, organic videos (the apps' own Instagram Reels and creators' TikTok/Instagram videos), creator rankings and saved collections. Use when the user asks for app market or competitor research, app revenue or rankings, review pain points, paid ad or creator (UGC) video examples, hooks and creative patterns, which creators promote an app, or to save App Fuel findings.
 ---
 

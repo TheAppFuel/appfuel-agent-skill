@@ -48,7 +48,7 @@ Where to find things in a response, and what the less obvious fields mean. Respo
 | `source` | `app_reel` (the app's own Instagram reel), `app_video` (the app's own account elsewhere, usually TikTok), `creator_video` (a creator promoting the app) |
 | `platform` | `instagram` or `tiktok` |
 | `appfuel_url` | Opens this video on App Fuel |
-| `organic` | `instagram_username` (the posting account's handle, on TikTok too), `permalink` (the original post), `posted_at`, `views`, `likes`, `comments`, `account_type` |
+| `organic` | `username` (the posting account's handle on that video's platform), `permalink` (the original post), `posted_at`, `views`, `likes`, `comments`, `account_type` |
 | `creative` | Caption, duration, music, `thumbnail_url`, and `video_url`: a signed MP4 link, valid for days, that can be downloaded and watched |
 | `creator` | `handle`, `followers`, `country`, `ai_visuals`, `standout`, `format`, `target_market`. Null for the apps' own Instagram reels |
 | `evidence` | Same shape for every source: `text` (description, transcript, on-screen text, strategy summary), `creative_ai` (hook, `creator_mode`, `ui_context`, cut speed, ending, mechanics), `people`. Single labels can be null |
