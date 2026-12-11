@@ -26,6 +26,16 @@ Catalog filters: `category`, `min_app_revenue` / `max_app_revenue`, `app_release
 - `app_detail`: intelligence, similar apps and gallery links. `revenue_series` holds complete months; `current_revenue` has the running month and the last 30 and 7 days. Set `include_rankings=true` only when the user asks for rankings.
 - `app_ranking_history`: chart momentum ("how did it climb", "when did it enter the top 50"). Daily ranks per chart with the latest, best and worst rank and the 7/30/90-day change.
 
+## Developers (`search_developers`)
+
+Ranks the developers (App Store sellers) instead of the apps: "the biggest developers in health", "solo developers making 50k+", "studios growing on organic without ads", "what else does this developer make".
+
+- Figures add up the developer's apps over the last 30 days: `revenue_30d`, `ads_30d`, `organic_views_30d`. `apps` counts every App Store app (games included); `radar_apps` is how many of them the figures cover.
+- Filters: `query` (part of the developer's or an app's name), `category` (the developer's main category), `top_market`, `min_revenue_30d` / `max_revenue_30d`, `min_apps` / `max_apps` (`max_apps=1` for single-app developers), `min_ads_30d` / `max_ads_30d` (`max_ads_30d=0` = not advertising), `min_organic_views_30d` / `max_organic_views_30d`, `newest_app_release_start` / `newest_app_release_end`, `breakouts_only`. Sorts: `revenue`, `apps`, `ads_30d`, `organic_views_30d`, `newest`.
+- One developer: `developer` takes the `seller` of a `search_apps` / `app_detail` result or the developer page address. Raise `apps_per_developer` (up to 20) to list the portfolio in `top_apps`.
+- Show `developer_url` verbatim. Pass `top_apps` ids to `app_detail`, or to `search_ads` / `search_reels` through `include_app_ids`.
+- Only developers with at least one iOS non-game app are listed.
+
 ## From apps to their creatives
 
 1. `search_ads` with `include_app_ids` for their paid ads.
